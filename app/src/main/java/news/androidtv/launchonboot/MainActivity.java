@@ -17,7 +17,9 @@ import android.widget.TextView;
 
 import com.felkertech.settingsmanager.SettingsManager;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static android.view.View.GONE;
 import static news.androidtv.launchonboot.SettingsManagerConstants.ONBOARDING;
@@ -147,14 +149,20 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public List<ResolveInfo> getLauncherApps() {
-        final Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
-        // Change which category is used based on form factor.
-        if (getResources().getBoolean(R.bool.IS_TV)) {
-            mainIntent.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
-        } else {
-            mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+        Map<String, ResolveInfo> launcherApps = new LinkedHashMap<>();
+        addAppsForCategory(launcherApps, Intent.CATEGORY_LAUNCHER);
+        addAppsForCategory(launcherApps, Intent.CATEGORY_LEANBACK_LAUNCHER);
+        return new java.util.ArrayList<>(launcherApps.values());
+    }
+
+    private void addAppsForCategory(Map<String, ResolveInfo> launcherApps, String category) {
+        Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
+        mainIntent.addCategory(category);
+        List<ResolveInfo> appResults = getPackageManager().queryIntentActivities(mainIntent, 0);
+        for (ResolveInfo appResult : appResults) {
+            String key = appResult.activityInfo.packageName + "/" + appResult.activityInfo.name;
+            launcherApps.put(key, appResult);
         }
-        return getPackageManager().queryIntentActivities(mainIntent, 0);
     }
 
     public String[] getAppNames(List<ResolveInfo> leanbackApps) {
