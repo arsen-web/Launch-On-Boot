@@ -72,6 +72,10 @@ public class BootReceiver extends BroadcastReceiver {
             if (context.getResources().getBoolean(R.bool.IS_TV)) {
                 i = context.getPackageManager().getLeanbackLaunchIntentForPackage(
                         settingsManager.getString(SettingsManagerConstants.LAUNCH_ACTIVITY));
+                if (i == null) {
+                    i = context.getPackageManager().getLaunchIntentForPackage(
+                            settingsManager.getString(SettingsManagerConstants.LAUNCH_ACTIVITY));
+                }
             } else {
                 i = context.getPackageManager().getLaunchIntentForPackage(
                         settingsManager.getString(SettingsManagerConstants.LAUNCH_ACTIVITY));

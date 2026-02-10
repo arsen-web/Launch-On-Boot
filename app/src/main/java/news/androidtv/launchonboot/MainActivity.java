@@ -17,7 +17,10 @@ import android.widget.TextView;
 
 import com.felkertech.settingsmanager.SettingsManager;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static android.view.View.GONE;
 import static news.androidtv.launchonboot.SettingsManagerConstants.ONBOARDING;
@@ -147,14 +150,30 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public List<ResolveInfo> getLauncherApps() {
-        final Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
-        // Change which category is used based on form factor.
+        Map<String, ResolveInfo> appsByPackageName = new LinkedHashMap<>();
+
+        // Always include standard launcher apps. This catches apps that don't expose
+        // leanback activities on Android TV / Google TV.
+        addLauncherAppsByCategory(appsByPackageName, Intent.CATEGORY_LAUNCHER);
+
+        // On TV devices, include leanback activities too and merge the result.
         if (getResources().getBoolean(R.bool.IS_TV)) {
-            mainIntent.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
-        } else {
-            mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+            addLauncherAppsByCategory(appsByPackageName, Intent.CATEGORY_LEANBACK_LAUNCHER);
         }
-        return getPackageManager().queryIntentActivities(mainIntent, 0);
+
+        return new ArrayList<>(appsByPackageName.values());
+    }
+
+    private void addLauncherAppsByCategory(Map<String, ResolveInfo> appsByPackageName,
+                                           String category) {
+        final Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
+        mainIntent.addCategory(category);
+        List<ResolveInfo> apps = getPackageManager().queryIntentActivities(mainIntent, 0);
+        for (ResolveInfo app : apps) {
+            if (app.activityInfo != null) {
+                appsByPackageName.put(app.activityInfo.packageName, app);
+            }
+        }
     }
 
     public String[] getAppNames(List<ResolveInfo> leanbackApps) {
